@@ -1,0 +1,28 @@
+# Aplique após o helm_release do Karpenter estar de pé (kubectl apply -f ou via Argo CD).
+# Substitua os placeholders pelos outputs deste módulo / variáveis do ambiente.
+apiVersion: karpenter.k8s.aws/v1
+kind: EC2NodeClass
+metadata:
+  name: default
+spec:
+  amiFamily: AL2023
+  amiSelectorTerms:
+    - alias: al2023@latest # a AL2023 escolhe a AMI arm64 sozinha para instâncias Graviton
+  instanceProfile: "<NODE_INSTANCE_PROFILE_NAME>" # output.node_instance_profile_name
+  subnetSelectorTerms:
+    - tags:
+        karpenter.sh/discovery: "<CLUSTER_NAME>"
+  securityGroupSelectorTerms:
+    - tags:
+        karpenter.sh/discovery: "<CLUSTER_NAME>"
+  # Tags das instâncias EC2 que o Karpenter cria: sem elas, os nós dele não
+  # aparecem no custo por projeto/ambiente. Use os mesmos valores do terraform-eks-infra.
+  tags:
+    Name: "<CLUSTER_NAME>-karpenter-node"
+    Project: "<PROJECT>"
+    Application: "<APPLICATION>"
+    Environment: "<ENVIRONMENT>"
+    CostCenter: "<COST_CENTER>"
+    ManagedBy: "karpenter"
+    Module: "terraform-eks-karpenter"
+    Component: "karpenter-node"
